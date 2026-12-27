@@ -1,0 +1,130 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>听见边界 · 韵母切分练习室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f1;color:#132f38;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1050px;margin:auto;padding:22px 18px}header,nav,.flex{display:flex;align-items:center;flex-wrap:wrap;gap:9px}header{justify-content:space-between}
+h1{font-size:26px;margin:0}h2{font-size:19px;margin:0 0 6px}p{margin:6px 0 12px}small,footer{color:#4a6267;font-size:14px}
+button{cursor:pointer;border:1px solid #d3dfdd;border-radius:9px;background:white;color:inherit;font:inherit;font-weight:600;padding:9px 14px;min-height:43px}
+button:focus-visible,canvas:focus-visible{outline:3px solid #de8542}button:hover{border-color:#007267}
+.on,.primary{background:#00685f;color:white;border-color:#00685f}button:disabled{opacity:.48;cursor:default}
+nav{margin:19px 0 13px}nav button{flex:auto}section{background:white;border:1px solid #dae3de;padding:18px;border-radius:16px;margin-bottom:12px}
+canvas{display:block;width:100%;height:214px;background:#f6faf9;cursor:crosshair;border-radius:10px;margin:12px 0 5px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.grid button{padding:9px 6px}
+#steps button{border-top:4px solid var(--c)}#steps span{display:block;font-size:13px;font-weight:500}
+#feedback{padding:10px 14px;border-left:4px solid #cb842c;background:#fff5df;margin-top:10px;white-space:pre-line}
+#feedback.good{background:#e3f7ef;border-color:#007267}summary{cursor:pointer;font-weight:bold}label{display:block;margin:10px 0}input[type=checkbox]{width:18px;height:18px;vertical-align:middle}footer{margin:12px 0} [hidden]{display:none!important}
+@media(max-width:680px){main{padding:12px 9px}section{padding:12px}.grid{grid-template-columns:1fr 1fr}button{font-size:14px;padding:7px 9px}canvas{height:178px}h1{font-size:23px}}
+</style>
+<main><header><h1>听见边界 <small> / 韵母切分练习室</small></h1><small>合成音 · 无需登录 · 仅本机运行</small></header>
+<nav id="cases"></nav>
+<section><div class="flex"><button class="primary" id="listen">▶ 听全段</button><button id="left">听线左边</button><button id="right">听线右边</button><button id="early">听到早端</button><button id="late">听到晚端</button><button id="zoom">放大</button><button id="all">全图</button></div>
+<canvas id="plot" tabindex="0" aria-label="上面为波形，下面为频谱。点图放线，左右方向键微调一毫秒。"></canvas>
+<small id="caption"></small>
+<div class="grid" id="steps"></div>
+<h2 id="question"></h2><p id="guide"></p><div class="grid" id="choices"></div>
+<div class="flex"><button id="minus">−1 毫秒</button><button id="plus">+1 毫秒</button><button id="clear">清除此点</button><button id="next">下一个点 →</button></div>
+</section>
+<section><h2>这段声音，哪些能确定？</h2><div id="modes" class="grid"></div><div id="why"></div>
+<label><input type="checkbox" id="review"> 我已复听，检查过每条线和留空的原因</label>
+<div class="flex"><button class="primary" id="grade">核对练习</button><button id="reset">重练本题</button><button id="download" disabled>保存本机练习记录</button></div>
+<div id="feedback" role="status" aria-live="polite"></div></section>
+<section><details><summary>第一次用？看图、听音和操作说明</summary>
+<p>戴上耳机，先小音量听一遍。上图的波形像一串相似的山峰，表示有重复的振动。下图越深，对应频率的声音越强。横向深带能帮助你追踪弱尾。图上横轴从左到右是时间。</p>
+<p>先点起点，再选 A、B 或 C 试放线，听线两侧。D 表示都不合适，可以自己点图，也可留空。依次检查四个点。最后选哪些能判断，补上观察依据，再核对。点击另一题会清空本题，请先下载想保留的练习记录。</p>
+<p>真实声音中，鼻音声母也有振动，不能只看第一个波峰。鼻尾可属于韵母，音高消失也可能仍有弱尾。相邻音分不开时应记录不确定。真实音的末次可靠基频还要核对音高跟踪和波形。</p>
+<p>练习位置来自合成信号的构造，允许误差仅为游戏反馈。它不证明真实语音的准确性，不给定正式研究的毫秒阈值。这里没有真实录音入口，浏览器刷新后清空进度。页面不收集练习记录，托管服务可能记录正常访问日志。</p></details></section>
+<footer>韵母切分练习室 · 1.0 ｜ 本页可以另存为 HTML 离线练习。请勿把真实语料放入公开仓库。</footer></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), names=['起点','早端','晚端','最后可靠周期 F'],colors=['#00675b','#ae5206','#b22165','#363db0'];
+const cases=[
+['送气与弱尾',[240,440,520,480],0,0,'先排除左边的沙沙声。强振动后还有较弱的重复，最后一小段虽不再规则，声音仍在延续。'],
+['短音和邻音',[290,370,370,370],0,1,'只切左边短音。两团之间已经静下来，右边是另一个音。早、晚端和 F 可以在同一位置。'],
+['噪声遮蔽',[null,null,null,null],3,2,'噪声起止清楚，目标韵母却无法分离。不要把整团噪声当成韵母。'],
+['独立挑战',[205,385,455,425],0,0,'这次位置变了。确认你能认出强段、弱周期和最后的非周期尾段。']];
+const help=['从中间往左看。避开散乱的送气，找到连续重复的形状刚出现的地方。','从中间往右看。清楚、稳定的一串振动到哪里结束？先不追微弱的尾巴。','还有连着的弱尾吗？保留能追到的尾巴，遇到空白或下一个音就停。','放大尾部，看相似的波形最后在哪里结束。声音还在，也可能已经不再重复。'];
+let k=0,j=0,points,mode,reason,heard,a,b,signal,ctx,playing,feedback,choices=[],spec;
+const sr=16000,cv=$('plot'),g=cv.getContext('2d');
+function make(parent,text,fn,on=false){let e=document.createElement('button');e.textContent=text;e.onclick=fn;if(on)e.className='on';$(parent).append(e);return e}
+function say(t,good=false){$('feedback').textContent=t;$('feedback').className=good?'good':''}
+function dirty(){$('review').checked=false;$('download').disabled=true;say('可重复试听，确认后再核对。')}
+function synth(){
+ let seed=51+k,y=new Float32Array(12800),[s,e,l,f]=cases[k][1],noise=0;
+ for(let i=0;i<y.length;i++){
+  seed=(1664525*seed+1013904223)>>>0;
+  let n=seed/2147483648-1,t=i/16,w=2*Math.PI*200*i/sr,p=.42*Math.sin(w)+.24*Math.sin(3*w)+.11*Math.sin(7*w);
+  noise=.83*noise+.17*n;
+  y[i]=k===2?(t>=160&&t<640?.18*n:0):t>=s&&t<e?p:t>=e&&t<f?.24*p:t>=f&&t<l?.24*noise:k===1&&t>=445&&t<615?.6*p:k!==1&&t>=145&&t<s?.09*n:0;
+ }
+ return y
+}
+function spectrum(){
+ let z=document.createElement('canvas');z.width=800;z.height=41;let c=z.getContext('2d');
+ for(let h=0;h<=40;h++){
+ let cos=[],sin=[];
+ for(let q=0;q<128;q++){let ang=2*Math.PI*h*q/128,win=.5-.5*Math.cos(2*Math.PI*q/127);cos.push(Math.cos(ang)*win);sin.push(Math.sin(ang)*win)}
+ for(let x=0;x<800;x++){let re=0,im=0;for(let q=0;q<128;q++){let v=signal[x*16+q-64]||0;re+=v*cos[q];im+=v*sin[q]}
+ let gray=Math.max(0,Math.min(255,Math.round(255-50*Math.log10(1+300*(re*re+im*im)))));
+ c.fillStyle='rgb('+[gray,gray,gray].join(',')+')';c.fillRect(x,40-h,1,1)}
+ }return z
+}
+function draw(){
+ let w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1,m=(h-24)/2;cv.width=w*r;cv.height=h*r;g.scale(r,r);
+ g.drawImage(spec,a,0,b-a,41,0,m,w,m);g.strokeStyle='#20435a';g.beginPath();
+ for(let i=a*16;i<b*16;i++){let x=(i/16-a)*w/(b-a),y=m/2-signal[i]*m*.58;g.lineTo(x,y)}g.stroke();
+ g.font='12px sans-serif';g.fillStyle='#254450';g.fillText('波形',6,15);g.fillText('频谱',6,m+15);
+ for(let q=0;q<=5;q++){g.textAlign=q===0?'left':q===5?'right':'center';g.fillText(Math.round(a+q*(b-a)/5)+' ms',w*q/5,h-5)}
+ g.textAlign='left';
+ points.forEach((v,i)=>{if(v===null||v<a||v>b)return;let x=(v-a)*w/(b-a);g.strokeStyle=g.fillStyle=colors[i];g.lineWidth=i===j?3:1.5;g.beginPath();g.moveTo(x,0);g.lineTo(x,h-24);g.stroke();g.fillText(['起','早','晚','F'][i],Math.min(w-14,x+3),14+i*15)})
+}
+async function play(x,y){
+ try{ctx??=new AudioContext();await ctx.resume();if(playing)playing.stop();let data=signal.slice(Math.max(0,x*16),y*16),buf=ctx.createBuffer(1,data.length,sr);buf.copyToChannel(data,0);playing=ctx.createBufferSource();playing.buffer=buf;playing.connect(ctx.destination);playing.start();return true}catch{say('无法播放，请检查浏览器的声音权限。');return false}
+}
+function set(v){points[j]=v===null?null:Math.max(0,Math.min(800,v));dirty();show()}
+function move(n){if(points[j]!==null)set(points[j]+n)}
+function select(i){j=i;if(points[i]===null||points[i]<a||points[i]>b){a=0;b=800}show()}
+function show(){
+ $('steps').replaceChildren();$('choices').replaceChildren();$('modes').replaceChildren();$('why').replaceChildren();
+ names.forEach((name,i)=>{let el=make('steps',(i+1)+' · '+name,()=>select(i),i===j);el.style.setProperty('--c',colors[i]);let v=document.createElement('span');v.textContent=points[i]===null?'未标':points[i]+' ms';el.append(v)});
+ $('question').textContent='第 '+(j+1)+' 步 · '+names[j];$('guide').textContent=help[j];
+ $('caption').textContent=k===1?'只标第一团短音。选位置后，听线两边再决定。':k===3?'挑战题没有位置提示。直接点图，想改就再点一次。':'选择位置试放线，也可以直接点图。';
+ if(k!==3){let options=k===2?[160,400,640]:[[155,240,300],[390,440,520],[440,480,520],[440,480,520]][j];
+ if(k===1)options=[[225,290,345],[330,370,445],[370,445,615],[345,370,615]][j];
+ options.forEach((v,i)=>make('choices','ABC'[i]+'  '+v+' ms',()=>set(v),points[j]===v));make('choices','D  都不合适',()=>{set(null);say('可以点图另选位置，也可以留空并在下方说明原因。')})}
+ $('choices').hidden=k===3;
+ ;['A 都能判','B 音高看不准','C 时长看不准','D 都看不准'].forEach((v,i)=>make('modes',v,()=>{mode=i;reason=null;dirty();show()},mode===i));
+ if(mode!==null){
+ let labels=[['弱尾连着，保留','突然停住','尾部被盖住','看不清'],['周期乱了','音高跳变','全是噪声','其他疑问'],['起点不清','分不开邻音','尾部被盖住','其他疑问'],['邻音重叠','录音截断','噪声遮住目标','其他疑问']][mode];
+ $('why').className='grid';labels.forEach((v,i)=>make('why','ABCD'[i]+' '+v,()=>{reason=i;dirty();show()},reason===i))}
+ draw()
+}
+
+function reset(i){
+ if(playing)playing.stop();k=i;j=0;a=0;b=800;points=[null,null,null,null];mode=reason=null;heard=false;
+ signal=synth();spec=spectrum();$('cases').replaceChildren();
+ cases.forEach((c,n)=>make('cases','0'+(n+1)+'  '+c[0],()=>reset(n),n===i));dirty();show();say('先听全段，再看图。练习音是合成示意，不是真人发音。')
+}
+$('listen').onclick=async()=>{let current=signal;if(await play(0,800)&&current===signal){heard=true;say('先试放一条线，再听它的左边和右边。')}};
+for(let d of [-1,1])$(d<0?'left':'right').onclick=()=>{let p=points[j];if(p===null)return say('先选位置或点图。');play(...[p,p+d*80].sort((x,y)=>x-y))};
+for(let i of [1,2])$(i===1?'early':'late').onclick=()=>points[0]!==null&&points[i]>points[0]?play(points[0],points[i]):say('请先标好起点和对应终点。');
+$('zoom').onclick=()=>{let t=points[j]??(a+b)/2,n=Math.max(25,Math.round((b-a)*.4));a=Math.max(0,Math.min(800-n,Math.round(t-n/2)));b=a+n;draw()};
+$('all').onclick=()=>{a=0;b=800;draw()};$('plus').onclick=()=>move(1);$('minus').onclick=()=>move(-1);$('clear').onclick=()=>set(null);
+$('next').onclick=()=>j===3?say('接着选下方的可判情况和依据。'):select(j+1);
+cv.onclick=e=>set(Math.round(a+(e.clientX-cv.getBoundingClientRect().left)*(b-a)/cv.clientWidth));
+cv.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}};
+$('reset').onclick=()=>reset(k);
+$('grade').onclick=()=>{
+ if(!heard)return say('请先听全段。');if(mode===null||reason===null)return say('请选可判情况，再选一条观察依据。');
+ if(!$('review').checked)return say('请复听、核对，再勾选确认。');
+ let [,ref,m,r,why]=cases[k],errors=[];
+ if(mode!==m||reason!==r)errors.push('重新检查可判情况和依据。');
+ points.forEach((p,i)=>{let t=ref[i];if(t===null&&p!==null)errors.push(names[i]+' 应留空');else if(t!==null&&(p===null||Math.abs(p-t)>5))errors.push(names[i]+(p===null?' 还没标':p<t?' 偏早':' 偏晚')+'，构造位置 '+t+' ms')});
+ let [s,e,l,f]=points;
+ if(m===0&&points.every(x=>x!==null)&&!(s<e&&e<=l&&s<=f&&f<=l))errors.push('检查先后顺序，早端和 F 均不能超过晚端。');
+ feedback=(errors.length?errors.join('。')+'。':'本题通过。')+'\n'+why+'\n只对合成练习采用 ±5 ms 的提示范围。';
+ say(feedback,!errors.length);$('download').disabled=false
+};
+$('download').onclick=()=>{let el=document.createElement('a');el.href=URL.createObjectURL(new Blob([JSON.stringify({version:'1.0',synthetic:true,exercise:cases[k][0],times_ms:Object.fromEntries(names.map((n,i)=>[n,points[i]])),decision:$('modes').querySelector('.on').textContent,evidence:$('why').querySelector('.on').textContent,feedback},null,2)],{type:'application/json'}));el.download='practice-'+(k+1)+'.json';el.click();setTimeout(()=>URL.revokeObjectURL(el.href),1000)};
+window.addEventListener('resize',draw);reset(0)
+</script></html>
